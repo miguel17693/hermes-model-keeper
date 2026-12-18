@@ -498,7 +498,7 @@ function Panel({ app }) {
 }
 
 export default {
-  id: "model-keeper",
+  id: "hermes-model-keeper",
   name: "Model Keeper",
   register(ctx) {
     const app = keeper(ctx);

@@ -10,11 +10,9 @@ Keep an eye on the models **Hermes Desktop actually shows**. Schedule a refresh 
 
 Requires Hermes Agent **1.0.2 or newer** with a matching Desktop build that supports settings pages, `host.profileRoutes()` and `host.requestProfile()`. This is a community Desktop plugin, not a headless gateway service.
 
-```sh
-hermes plugins install miguel17693/hermes-model-keeper --enable
-```
+In **Hermes Desktop → Plugins → Install from Git**, paste `https://github.com/miguel17693/hermes-model-keeper`, select **Desktop**, review the commit and enable the plugin. Open **Settings → Plugins → Model Keeper**. If the page has not appeared, reopen Desktop and check that the plugin is enabled. No Python dependencies, additional API keys or build tools are required.
 
-To pin an audited commit, add `--ref` followed by its full 40-character SHA. Open **Settings → Plugins → Model Keeper** in Desktop. If the panel has not appeared, reopen Desktop and check that the plugin is enabled. No Python dependencies, external API keys or build tools are required.
+For a manual install, download a [release](https://github.com/miguel17693/hermes-model-keeper/releases), review it and put `desktop/plugin.js` at `$HERMES_HOME/desktop-plugins/hermes-model-keeper/plugin.js` in the Desktop app's home. Use only one installation method.
 
 1. Select a local profile and press **Refresh now**. The first run captures the existing non-empty picker view before requesting a fresh list.
 2. Turn on **Auto-refresh this profile** or **Enable all local**. Scheduling is off by default. The latter opts in the current local roster, not future profiles. Remote routes are excluded.

@@ -1,4 +1,4 @@
-name: model-keeper
+name: hermes-model-keeper
 version: "0.1.0"
 description: "Schedule local profile catalog refreshes and review model changes in Hermes Desktop."
 author: miguel17693
