@@ -63,7 +63,14 @@ test("normal cadence and capped retry backoff", () => {
     [45, 10, 20, 40, 45, 45],
   );
 });
-test("manual refresh preflights and never schedules a second pass without opt-in", async () => {
+test("explicit force preflights; scheduled and normal checks never reset a cache", async () => {
+  const {app, calls} = fixture(() => response("one"));
+  await app.run(key(local), true);
+  await app.run(key(local));
+  assert.deepEqual(calls.map(x=>x[2].refresh), [false,true,false]);
+  app.stop();
+});
+test("manual check does not reset or schedule a second pass without opt-in", async () => {
   const { app, calls } = fixture(() => response("one"));
   await app.run();
   assert.equal(calls.length, 0);
@@ -71,7 +78,7 @@ test("manual refresh preflights and never schedules a second pass without opt-in
   await app.run();
   assert.deepEqual(
     calls.map((x) => x[2].refresh),
-    [false, true],
+    [false],
   );
   assert.ok(calls.every(([r, n, p]) => r === local && n === "model.options" && p.explicit_only));
   assert.equal(app.selected().size, 0);
@@ -86,7 +93,8 @@ test("two sources with equal names are isolated and remote routes cannot be forc
   try {
     await app.run();
     await app.run();
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(([, , params]) => params.refresh === false));
     assert.deepEqual(app.read(key(other)).current[0].ids, ["b"]);
     assert.equal(app.view().routes.length, 2);
   } finally {
@@ -98,7 +106,7 @@ test("failed refresh keeps the previous catalog, never the exception", async () 
     if (p.refresh) throw new Error("private-error");
     return response("one");
   });
-  await app.run(key(local));
+  await app.run(key(local), true);
   const row = app.read(key(local));
   assert.equal(row.failures, 1);
   assert.deepEqual(row.current[0].ids, ["one"]);
@@ -107,7 +115,7 @@ test("failed refresh keeps the previous catalog, never the exception", async () 
 });
 test("explicit acceptance and reset", async () => {
   const { app } = fixture((_, p) => (p.refresh ? response("one") : response("one", "two")));
-  await app.run(key(local));
+  await app.run(key(local), true);
   assert.equal(app.read(key(local)).missing.length, 1);
   app.accept(key(local));
   assert.equal(app.read(key(local)).missing.length, 0);

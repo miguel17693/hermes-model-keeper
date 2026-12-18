@@ -97,7 +97,7 @@ export function keeper(ctx, api = host) {
     const next = due.length && !error ? Math.min(...due) - Date.now() : 10 * minute;
     timer = setTimeout(() => run(), Math.max(10000, Math.min(next, period() * minute)));
   }
-  async function check(route, manual) {
+  async function check(route, manual, force) {
     const key = keyOf(route);
     const before = read(key);
     if (stopped || (!manual && (!selected().has(key) || dueAt(before, period()) > Date.now())))
@@ -110,14 +110,15 @@ export function keeper(ctx, api = host) {
     let last = before;
     try {
       // Preserve the pre-refresh picker view before a cache-busting request.
-      if (!before.baseline) {
+      if (manual && force && !before.baseline) {
         const initial = inventory(await ask(false));
         if (stopped) return;
         last = { ...compare(null, initial, Date.now()), attempted: 0 };
         save(key, last);
       }
       if (stopped || (!manual && !selected().has(key))) return;
-      const rows = inventory(await ask(true));
+      // A routine check asks Hermes to revalidate stale rows, never to clear them.
+      const rows = inventory(await ask(Boolean(manual && force)));
       if (stopped) return;
       const data = compare(last, rows, Date.now());
       save(key, data);
@@ -140,7 +141,7 @@ export function keeper(ctx, api = host) {
       emit();
     }
   }
-  async function run(only = "") {
+  async function run(only = "", force = false) {
     if (stopped || running) return;
     running = true;
     error = "";
@@ -152,7 +153,7 @@ export function keeper(ctx, api = host) {
         if (stopped) break;
         const key = keyOf(route);
         if (only ? key !== only : !selected().has(key)) continue;
-        const task = () => check(route, Boolean(only));
+        const task = () => check(route, Boolean(only), force === true);
         const locks = globalThis.navigator?.locks;
         if (locks) await locks.request("model-keeper:" + key, task);
         else await task();
@@ -349,8 +350,13 @@ function Panel({ app }) {
                 ),
               ),
             ),
-            button("Refresh now", () => app.run(key), running, true),
+            button("Check now", () => { setConfirm(""); app.run(key); }, running, true),
+            button("Force refresh", () => setConfirm("force:" + key), running),
           ),
+          confirm === "force:" + key && h("div", {style:card, role:"alert"},
+            h("p",null,"Clear the native picker cache for this profile? If a provider fails, some options may disappear. Use Check now for a normal read."),
+            h("div",{style:flex},button("Cancel",()=>setConfirm(""),false),
+              button("Clear and refresh",()=>{setConfirm("");app.run(key,true)},running))),
           h(
             "div",
             { style: card },
@@ -387,7 +393,7 @@ function Panel({ app }) {
             h(
               "div",
               { style: { ...caption, marginTop: 10 } },
-              "While Desktop is open, Hermes queries configured providers and may clear its picker cache first. Saved lists are for comparison only.",
+              "Checks read the picker without clearing it. Hermes can update expired lists in the background. Check again to see changes. Runs while Desktop or the Webapp is open.",
             ),
             h(
               "div",

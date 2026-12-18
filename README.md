@@ -1,5 +1,7 @@
 # Hermes Model Keeper
 
+> Local 0.1.1 release candidate, not the public v0.1.0 shown below. Desktop and Hermes Webapp: **Check now** and scheduled checks use `refresh: false`, so Hermes can renew stale rows in the background without first clearing all providers. Check again to see background changes. **Force refresh** requires separate confirmation and may replace the native list with a fallback. Only one scheduler should be enabled. An OS service remains separate and can run when both interfaces are closed.
+
 Keep an eye on the models **Hermes Desktop actually shows**. Schedule a refresh for a local profile, expand a provider to see its model IDs, and review additions and disappearances without changing your default model.
 
 ![Model Keeper settings shown in a local demo host](docs/panel.png)

@@ -1,5 +1,5 @@
 name: hermes-model-keeper
-version: "0.1.0"
+version: "0.1.1-rc.1"
 description: "Schedule local profile catalog refreshes and review model changes in Hermes Desktop."
 author: miguel17693
 license: MIT
