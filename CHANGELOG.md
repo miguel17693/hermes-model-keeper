@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Core: if the Anthropic OAuth access token is within five minutes of expiry, run one Hermes credential-pool refresh (the same recovery a chat request uses after a 401) in a bounded subprocess before probing. Model discovery alone never refreshes that token and used to leave Anthropic unavailable until the next chat. The refresh can rotate the token pair in `auth.json` and contact Anthropic's token endpoint.
+
 ## 0.2.0
 
 - New standalone Linux Core with a one-pass CLI and optional systemd user timer. No open UI or gateway required. Installing the Desktop plugin does not run or install Core.

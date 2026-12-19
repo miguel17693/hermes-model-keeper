@@ -20,6 +20,27 @@ TIMEOUT = 45
 WORKERS = 3
 AGE = 40 * 60
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]*')
+# Runs in its own Hermes interpreter before probing. Hermes model discovery reads pool
+# tokens without refreshing them, so an expired Anthropic OAuth access token answers 401.
+# This is the same credential-pool recovery a chat request performs after a 401.
+# Exit 0 refreshed, 3 nothing to do, 1 refresh failed.
+TOKEN_REFRESH = """
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import hermes_bootstrap  # noqa: F401
+from agent.anthropic_credentials import (
+    _is_oauth_token, refresh_anthropic_token_for_failed_key, resolve_anthropic_token)
+from agent.credential_pool import load_pool
+token = resolve_anthropic_token() or ''
+if not token or not _is_oauth_token(token):
+    sys.exit(3)
+entries, _ = load_pool('anthropic')._available_entries(clear_expired=False, refresh=False)
+expires = [e.expires_at_ms for e in entries
+           if isinstance(getattr(e, 'expires_at_ms', None), (int, float))]
+if not expires or min(expires) / 1000 - time.time() > 300:
+    sys.exit(3)
+sys.exit(0 if refresh_anthropic_token_for_failed_key(token) else 1)
+"""
 
 
 def homes(root):
@@ -70,6 +91,20 @@ def fresh(row, fp, age):
     return (isinstance(row, dict) and not row.get('fallback') and row.get('fp') == fp
             and valid(row.get('models')) and type(row.get('at')) in (int, float)
             and 0 <= time.time() - row['at'] < age)
+
+
+def recover_anthropic_token(python, env):
+    """Best-effort OAuth refresh when the root Anthropic access token is about to expire.
+
+    Runs outside the worker's write guard in a bounded subprocess. Never raises.
+    """
+    try:
+        proc = subprocess.run([python, '-I', '-B', '-c', TOKEN_REFRESH, str(SOURCE)], env=env,
+                              cwd=str(SOURCE), stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=TIMEOUT, check=False)
+        return proc.returncode == 0
+    except Exception:
+        return False
 
 
 def renew(path, slug, models, lock, force=False):
@@ -239,6 +274,8 @@ def run(args):
         env['TMPDIR'] = os.environ['TMPDIR']
     python = json.loads(subprocess.check_output(['hermes', '--print-runtime-command'],
                                                  env=env, timeout=20))[0]
+    # A freshly expired Anthropic OAuth token would otherwise 401 in every worker at once.
+    recover_anthropic_token(python, env)
     cmd = [python, '-I', '-B', str(Path(__file__).resolve()), '--worker']
     if args.force:
         cmd.append('--force')

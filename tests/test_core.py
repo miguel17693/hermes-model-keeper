@@ -152,5 +152,41 @@ class Core(unittest.TestCase):
         self.assertEqual(data['errors'], 1)
 
 
+    def test_expiring_anthropic_token_is_recovered_before_workers(self):
+        (self.root / 'config.yaml').touch()
+        args = unittest.mock.Mock(profile=None, trial=False, scheduled=False, force=True)
+        events = []
+
+        def recover(*a):
+            events.append('recover')
+            return True
+
+        def worker(*a, **kw):
+            events.append('worker')
+            raise subprocess.TimeoutExpired('worker', 1)
+
+        with patch.object(k, 'ROOT', self.root), patch.object(k, 'STATE', self.root), \
+             patch.object(k, 'available', return_value=True), \
+             patch.object(subprocess, 'check_output', return_value=b'["python3"]'), \
+             patch.object(k, 'recover_anthropic_token', side_effect=recover), \
+             patch.object(subprocess, 'run', side_effect=worker):
+            k.run(args)
+        self.assertEqual(events, ['recover', 'worker'])
+
+    def test_recover_anthropic_token_is_bounded_and_never_raises(self):
+        with patch.object(subprocess, 'run',
+                          return_value=subprocess.CompletedProcess(['p'], 0)) as run:
+            self.assertTrue(k.recover_anthropic_token('p', {'HOME': '/x'}))
+            cmd = run.call_args.args[0]
+            self.assertEqual(cmd[:4], ['p', '-I', '-B', '-c'])
+            self.assertIn('refresh_anthropic_token_for_failed_key', cmd[4])
+        for rc in (1, 3):
+            with patch.object(subprocess, 'run',
+                              return_value=subprocess.CompletedProcess(['p'], rc)):
+                self.assertFalse(k.recover_anthropic_token('p', {}))
+        with patch.object(subprocess, 'run', side_effect=subprocess.TimeoutExpired('p', 1)):
+            self.assertFalse(k.recover_anthropic_token('p', {}))
+
+
 if __name__ == '__main__':
     unittest.main()

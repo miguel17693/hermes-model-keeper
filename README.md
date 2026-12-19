@@ -1,4 +1,4 @@
-# Hermes Model Keeper 0.2.0
+# Hermes Model Keeper 0.2.1
 
 Keep the model picker current on a Linux VPS even if you only use Telegram. See what changed in Desktop or the Webapp when you want a visual comparison. Neither component switches your default model.
 
@@ -13,7 +13,7 @@ Keep the model picker current on a Linux VPS even if you only use Telegram. See 
 
 Tested with Hermes Agent **1.0.2**, the standard `~/.hermes/hermes-agent` checkout, `~/.local/bin/hermes --print-runtime-command`, `/usr/bin/python3` 3.10+ and GNU utilities. Uses the existing Hermes runtime, no extra packages. Run as the normal account, not root. Private Hermes APIs and the cache schema are version-sensitive: retest after upgrades. Custom roots, remote routes, external secret injection, arbitrary custom endpoints and AWS SDK autodetection are outside the supported scope.
 
-Review and extract the [release ZIP](https://github.com/miguel17693/hermes-model-keeper/releases/tag/v0.2.0). Run the following in its `hermes-model-keeper` folder. First **Pause all** in any older UI and reload or close old windows. Remove other cron entries for this work. If migrating from `hermes-catalog.timer`, keep it running until the trial succeeds.
+Review and extract the [release ZIP](https://github.com/miguel17693/hermes-model-keeper/releases/tag/v0.2.1). Run the following in its `hermes-model-keeper` folder. First **Pause all** in any older UI and reload or close old windows. Remove other cron entries for this work. If migrating from `hermes-catalog.timer`, keep it running until the trial succeeds.
 
 ```sh
 sh core/install.sh                         # files only; no scheduler enabled
@@ -52,6 +52,7 @@ To pause: `systemctl --user disable --now hermes-model-keeper.timer` (or remove 
 - Uses Hermes's authenticated prefetch inventory and exclusions. Checks fingerprint and age (normally 40 minutes, ahead of the one-hour TTL). Calls `provider_model_ids(force_refresh=True)` **without** the picker's cache-reset path. Only accepts well-formed non-empty lists not tagged by Hermes as curated fallback. Re-reads the latest JSON under the native lock, checks for identity/row changes, atomically replaces the file and reads it back. No copying between profiles.
 - Nous and OpenRouter use separate Hermes manifests; `manifest` means available, not proof of a fresh account probe. Failed probes leave earlier rows and timestamps intact, including pre-existing fallback rows. A failed due row is retried at the next scheduled check. A stale record can still lose gated models in Hermes. A shorter, untagged list may be legitimate. Other clients can change the cache independently.
 - `~/.local/state/hermes-model-keeper/status.json` contains local profile names, provider slugs, timestamps, outcomes and counts, not raw responses, tokens or model IDs. The journal receives aggregate counts. Exit `0`: completed without reported errors or duplicate scheduled trigger; `1`: partial failure; `2`: setup/runtime error; `75`: conflict or unsafe trial window. An empty provider map means no eligible provider, **not** a successful live probe.
+- If the default-root Anthropic OAuth access token is within five minutes of expiry, the pass first runs one Hermes credential-pool refresh (the recovery a chat uses after a 401) in a bounded subprocess. That can rotate the token pair in `auth.json` and contact Anthropic's token endpoint; failures are ignored and reported through normal provider results. Other expired or revoked grants still need a chat or `hermes auth`.
 - The CLI starts local processes, imports Hermes internals and uses Hermes's own profile environment and credential resolution. It can contact configured provider and catalog servers through Hermes, consume discovery rate limits and update native model and manifest caches. No inference, telemetry, token export, sign-in or configuration commands. Use only with trusted local profiles and plugins. Write guards are defense in depth, not a sandbox.
 
 **Why not a Python plugin hook?** [Idle tasks](https://hermesagent.com/docs/developer-guide/plugins#run-a-job-when-hermes-is-idle-ctxregister_idle_task) have a one-hour interval floor and depend on host maintenance. The built-in cron ticker drives scheduled jobs. A separate CLI can refresh before expiry without installing Python code into a running gateway or depending on UI uptime. There is deliberately no `__init__.py` plugin entry point.
