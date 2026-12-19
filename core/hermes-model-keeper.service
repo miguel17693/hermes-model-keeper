@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh Hermes provider catalogs without opening Desktop
+
+[Service]
+Type=oneshot
+Environment=MODEL_KEEPER_SYSTEMD=1
+ExecStart=/usr/bin/python3 -I %h/.local/lib/hermes-model-keeper/keeper.py --scheduled
+TimeoutStartSec=12min
+Nice=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes

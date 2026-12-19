@@ -1,0 +1,11 @@
+[Unit]
+Description=Check local Hermes model catalogs every fifteen minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+AccuracySec=15s
+Persistent=true
+Unit=hermes-model-keeper.service
+
+[Install]
+WantedBy=timers.target

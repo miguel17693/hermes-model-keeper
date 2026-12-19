@@ -4,3 +4,5 @@ node_modules/
 .env*
 *.local
 *.zip
+__pycache__/
+*.pyc

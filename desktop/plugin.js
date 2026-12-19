@@ -59,7 +59,7 @@ export function dueAt(record, period) {
 
 export function keeper(ctx, api = host) {
   const storage = ctx.storage;
-  const prefs = () => storage.get("schedule.v1", {});
+  const prefs = () => storage.get("schedule.v2", {});
   const period = () => (periods.includes(prefs().minutes) ? prefs().minutes : 45);
   const selected = () => new Set(prefs().enabled || []);
   const read = (key) => storage.get("snapshot:" + key, {});
@@ -167,7 +167,7 @@ export function keeper(ctx, api = host) {
     }
   }
   function configure(change) {
-    storage.set("schedule.v1", { ...prefs(), ...change });
+    storage.set("schedule.v2", { ...prefs(), ...change });
     emit();
     schedule();
   }
@@ -393,7 +393,7 @@ function Panel({ app }) {
             h(
               "div",
               { style: { ...caption, marginTop: 10 } },
-              "Checks read the picker without clearing it. Hermes can update expired lists in the background. Check again to see changes. Runs while Desktop or the Webapp is open.",
+              "Using Model Keeper Core on this host? Leave auto-refresh off. This timer runs only while Desktop or the Webapp is open. Check now reads without clearing; check again after background updates.",
             ),
             h(
               "div",
