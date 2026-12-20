@@ -1,3 +1,6 @@
+> **Deprecated (2026-12-20). Not needed: do not install.**
+> The stale or curated Codex model lists this tried to work around came from a long-running gateway still executing code from before a fix for opaque Codex access tokens. The real fix is tracked upstream in [NousResearch/hermes-agent#172953](https://github.com/NousResearch/hermes-agent/issues/172953) (proposed fix [#172965](https://github.com/NousResearch/hermes-agent/pull/172965)). Once a gateway runs fixed code, Hermes' own catalog cache recovers by itself. This repository is archived and kept read-only for reference.
+
 # Hermes Model Keeper 0.2.1
 
 Keep the model picker current on a Linux VPS even if you only use Telegram. See what changed in Desktop or the Webapp when you want a visual comparison. Neither component switches your default model.
